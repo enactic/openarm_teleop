@@ -165,8 +165,11 @@ bool Control::bilateral_step() {
     // Friction (compute joint friction)
     for (size_t i = 0; i < joint_arm_velocities.size(); ++i)
         ComputeFriction(joint_arm_velocities.data(), friction.data(), i);
+    std::vector<double> joint_velocities(joint_arm_velocities);
+    joint_velocities.insert(joint_velocities.end(), joint_gripper_velocities.begin(),
+                            joint_gripper_velocities.end());
     for (size_t i = 0; i < joint_gripper_velocities.size(); ++i)
-        ComputeFriction(joint_gripper_velocities.data(), friction.data(),
+        ComputeFriction(joint_velocities.data(), friction.data(),
                         joint_arm_velocities.size() + i);
 
     // set gravity and friciton comp joint torque value
@@ -266,8 +269,11 @@ bool Control::unilateral_step() {
         for (size_t i = 0; i < joint_arm_velocities.size(); ++i)
             ComputeFriction(joint_arm_velocities.data(), friction.data(), i);
 
+        std::vector<double> joint_velocities(joint_arm_velocities);
+        joint_velocities.insert(joint_velocities.end(), joint_gripper_velocities.begin(),
+                                joint_gripper_velocities.end());
         for (size_t i = 0; i < joint_gripper_velocities.size(); ++i)
-            ComputeFriction(joint_gripper_velocities.data(), friction.data(), arm_dof + i);
+            ComputeFriction(joint_velocities.data(), friction.data(), arm_dof + i);
 
         // arm joint state
         std::vector<JointState> joint_arm_state_torque(arm_dof);

@@ -70,6 +70,8 @@ class Motor:
         self.position = 0.0
         self.velocity = 0.0
         self.torque = 0.0
+        # The feedforward torque of the last MIT control command.
+        self.command_torque = 0.0
         self.enabled = False
         self.held = False
         self._updated_at = None
@@ -82,6 +84,7 @@ class Motor:
         kd = _to_float((data[5] << 4) | (data[6] >> 4), 0, 5, 12)
         tau = _to_float(((data[6] & 0xF) << 8) | data[7],
                         -self.torque_max, self.torque_max, 12)
+        self.command_torque = tau
 
         now = time.monotonic()
         # Don't follow a long pause such as the one before the first
@@ -143,15 +146,16 @@ class DamiaoSimulator:
         self._thread.join()
         self._socket.close()
 
-    def hold(self, index, position):
+    def hold(self, index, position, velocity=0.0):
         """Holds a joint at the position like a hand does.
 
-        The joint ignores commands after this.
+        The joint ignores commands after this. It always reports the
+        given position and velocity.
         """
         with self._lock:
             motor = self.motors[index]
             motor.position = position
-            motor.velocity = 0.0
+            motor.velocity = velocity
             motor.held = True
 
     def _serve(self):

@@ -20,6 +20,7 @@ import signal
 from conftest import wait_until
 
 J4 = 3
+GRIPPER = 7
 # INITIAL_POSITION in src/openarm_constants.hpp
 J4_INITIAL_POSITION = math.pi / 5
 
@@ -49,3 +50,19 @@ def test_follow(start_teleop, write_urdf, leader, follower):
         assert wait_until(lambda: not any(m.enabled for m in arm.motors))
         assert arm.n_frames > 0
         assert arm.n_fd_frames == arm.n_frames
+
+
+def test_gripper_friction(start_teleop, write_urdf, leader, follower):
+    urdf = write_urdf("openarm.urdf", "ee_base_link")
+    start_teleop(urdf, urdf, "right_arm",
+                 leader.interface, follower.interface)
+    for arm in (leader, follower):
+        assert wait_until(lambda: near(arm, J4, J4_INITIAL_POSITION))
+
+    # The friction compensation of the gripper follows the velocity of
+    # the gripper, not the one of another joint.
+    gripper = leader.motors[GRIPPER]
+    leader.hold(GRIPPER, gripper.position, velocity=5.0)
+    assert wait_until(lambda: gripper.command_torque > 0.1, timeout=3)
+    leader.hold(GRIPPER, gripper.position, velocity=-5.0)
+    assert wait_until(lambda: gripper.command_torque < -0.1, timeout=3)
